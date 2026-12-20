@@ -34,11 +34,27 @@ def validate(sentence: str) -> str:
     return text
 
 
+def write_atomically(output_dir: Path, text: str) -> Path:
+    """Write entry.txt via a temp file + rename in the same directory.
+
+    A reader therefore only ever sees either no file or the complete
+    sentence, never a partially written one.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    target = output_dir / "entry.txt"
+    tmp = output_dir / ".entry.txt.tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, target)
+    return target
+
+
 def main() -> None:
     text = validate(SENTENCE)
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "entry.txt").write_text(text, encoding="utf-8")
+    write_atomically(output_dir, text)
 
 
 if __name__ == "__main__":
