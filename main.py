@@ -16,11 +16,21 @@ SENTENCE = (
 
 
 def validate(sentence: str) -> str:
-    text = sentence.strip()
+    # Reject surrounding whitespace rather than silently trimming it, so the
+    # bytes written are exactly the sentence that was checked.
+    if sentence != sentence.strip():
+        raise ValueError("sentence must not have leading/trailing whitespace")
+    text = sentence
     if not 1 <= len(text) <= 180:
         raise ValueError(f"sentence must be 1-180 characters, got {len(text)}")
-    if "\n" in text or "\r" in text:
-        raise ValueError("sentence must be exactly one line")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise ValueError("sentence must be exactly one line of printable text")
+    # Exactly one sentence: a single terminal period and no other
+    # sentence-ending punctuation anywhere in the text.
+    if not text.endswith(".") or sum(text.count(mark) for mark in ".!?") != 1:
+        raise ValueError("sentence must be exactly one sentence ending in '.'")
+    if "  " in text:
+        raise ValueError("sentence must not contain double spaces")
     return text
 
 
